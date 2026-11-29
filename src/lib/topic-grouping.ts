@@ -126,14 +126,46 @@ export function isNonClinicalFrontMatter(
   );
 }
 
-export function getClinicalTopicKey(manualId: string, capitulo: string): string {
-  let clean = stripAccents(capitulo)
+const GENERIC_MODULE_TITLES = [
+  "acompanhamento da crianca na aps",
+  "acompanhamento da crianca na atencao primaria",
+  "manejo de problemas comuns na infancia",
+  "dermatologia pediatrica na aps",
+  "dermatoses na infancia",
+  "afeccoes de pele",
+  "saude da crianca",
+  "puericultura",
+];
+
+function resolveEffectiveTitle(capitulo: string, subtitulo?: string | null): string {
+  const capClean = stripAccents(capitulo);
+  const sub = (subtitulo || "").trim();
+  if (
+    sub &&
+    GENERIC_MODULE_TITLES.some((g) => capClean === g || capClean.startsWith(g))
+  ) {
+    return sub;
+  }
+  return capitulo.trim() || sub;
+}
+
+export function getClinicalTopicKey(
+  manualId: string,
+  capitulo: string,
+  subtitulo?: string | null
+): string {
+  const effective = resolveEffectiveTitle(capitulo, subtitulo);
+  const clean = stripAccents(effective)
     .replace(/\([^)]*\)/g, " ")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  const combined = stripAccents(`${capitulo} ${subtitulo || ""}`);
 
   // Normalizações de sinônimos frequentes em manuais de APS
+  if (combined.includes("aplv") || combined.includes("proteina do leite de vaca")) {
+    return `${manualId}::alergia_proteina_leite_vaca`;
+  }
   if (clean.includes("pe diabetico")) return `${manualId}::pe_diabetico`;
   if (clean.includes("diabetes") || /\bdm\s*2\b/.test(clean) || /\bdm2\b/.test(clean)) {
     return `${manualId}::diabetes_mellitus`;
@@ -174,8 +206,16 @@ export function getClinicalTopicKey(manualId: string, capitulo: string): string 
   return `${manualId}::${stem}`;
 }
 
-export function getCleanTopicDisplayTitle(capitulo: string): string {
-  const clean = stripAccents(capitulo);
+export function getCleanTopicDisplayTitle(
+  capitulo: string,
+  subtitulo?: string | null
+): string {
+  const effective = resolveEffectiveTitle(capitulo, subtitulo);
+  const clean = stripAccents(effective);
+  const combined = stripAccents(`${capitulo} ${subtitulo || ""}`);
+  if (combined.includes("aplv") || combined.includes("proteina do leite de vaca")) {
+    return "Alergia à Proteína do Leite de Vaca (APLV)";
+  }
   if (clean.includes("pe diabetico")) return "Pé Diabético";
   if (clean.includes("diabetes") || /\bdm2\b/.test(clean)) return "Diabetes Mellitus Tipo 2";
   if (clean.includes("hipotireoidismo")) return "Hipotireoidismo";
@@ -198,7 +238,7 @@ export function getCleanTopicDisplayTitle(capitulo: string): string {
   if (clean.includes("asma")) {
     return "Asma na APS";
   }
-  return capitulo.trim();
+  return effective.trim();
 }
 
 export function inferMedicalSpecialty(
@@ -279,7 +319,7 @@ export function groupManualTopics(rawResults: SearchResultItem[]): SearchResultI
       continue;
     }
 
-    const key = getClinicalTopicKey(item.manual_id, item.titulo || "");
+    const key = getClinicalTopicKey(item.manual_id, item.titulo || "", item.subtitulo);
     const existing = topicIndexMap.get(key);
 
     if (!existing) {
@@ -290,7 +330,7 @@ export function groupManualTopics(rawResults: SearchResultItem[]): SearchResultI
       const subtitles = new Set<string>();
       if (item.subtitulo) subtitles.add(item.subtitulo);
 
-      const cleanTitle = getCleanTopicDisplayTitle(item.titulo || "");
+      const cleanTitle = getCleanTopicDisplayTitle(item.titulo || "", item.subtitulo);
       const idx = grouped.length;
       grouped.push({
         ...item,

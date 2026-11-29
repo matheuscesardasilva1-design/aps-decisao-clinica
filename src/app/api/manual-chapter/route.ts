@@ -42,7 +42,8 @@ export async function GET(request: NextRequest) {
     let chapterPages = allManualPages.filter(
       (p) =>
         !isNonClinicalFrontMatter(p.capitulo_tema, p.subtitulo_pagina) &&
-        getClinicalTopicKey(manualId, p.capitulo_tema || "") === targetKey
+        getClinicalTopicKey(manualId, p.capitulo_tema || "", p.subtitulo_pagina) ===
+          targetKey
     );
 
     if (chapterPages.length === 0) {
