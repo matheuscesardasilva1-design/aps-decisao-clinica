@@ -175,8 +175,9 @@ export async function synthesizeClinicalSources(
 Responda à dúvida clínica abaixo cruzando EXCLUSIVAMENTE as fontes recuperadas fornecidas.
 REGRAS DE SEGURANÇA CLÍNICA:
 1. NÃO invente doses, cortes laboratoriais ou condutas ausentes nas fontes.
-2. Quando uma fonte contiver fluxograma, destaque que o médico deve conferir visualmente a imagem original da página citada.
-3. Seja extremamente objetivo, escaneável e prático para uso durante consulta rápida.
+2. IGNORE qualquer fonte recuperada cujo tema central NÃO tenha relação clínica direta com a dúvida "${query}" (não misture doenças diferentes na resposta).
+3. Quando uma fonte contiver fluxograma, destaque que o médico deve conferir visualmente a imagem original da página citada.
+4. Seja extremamente objetivo, escaneável e prático para uso durante consulta rápida.
 
 DÚVIDA CLÍNICA:
 ${query}

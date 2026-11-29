@@ -10,7 +10,11 @@ const JUNK_PATTERNS = [
   "capa de capitulo",
   "capa do modulo",
   "capa ou pagina",
+  "capa ou contracapa",
+  "contracapa",
   "pagina de identificacao",
+  "informacoes institucionais",
+  "licenciamento",
   "creditos",
   "equipe tecnica",
   "ficha tecnica",
@@ -115,6 +119,9 @@ export function isNonClinicalFrontMatter(
       cap.includes("creditos") ||
       cap.includes("equipe tecnica") ||
       cap.includes("catalogo") ||
+      cap.includes("contracapa") ||
+      cap.includes("licenciamento") ||
+      cap.includes("informacoes institucionais") ||
       combined.includes("sobre o autor")
   );
 }
@@ -205,34 +212,34 @@ export function inferMedicalSpecialty(
 
   const text = stripAccents(`${titulo} ${subtitulo || ""}`);
 
-  if (/diabetes|dm2|pe diabetico|tireoid|hipotireoid|hipertireoid|osteoporos|osteopen|obesidad|vitamina d|dislipid|endocrin/.test(text)) {
+  if (/diabetes|\bdm\s*2\b|\bdm2\b|pe diabetico|tireoid|hipotireoid|hipertireoid|osteoporos|osteopen|obesidad|vitamina d|dislipid|endocrin/.test(text)) {
     return "Endocrinologia & Metabólicas";
   }
-  if (/hipertens|cardio|insuficiencia cardiaca|fibrilac|arritmia|dor toracica|angina|avc|variz|trombos|vascular/.test(text)) {
+  if (/hipertens|cardio|insuficiencia cardiaca|fibrilac|arritmia|dor toracica|angina|\bavc\b|variz|trombos|vascular/.test(text)) {
     return "Cardiologia & Vascular";
   }
-  if (/asma|dpoc|pulmon|dispneia|tosse|pneumon|tuberculos|rinite|sinusit|respirat/.test(text)) {
+  if (/asma|\bdpoc\b|pulmon|dispneia|tosse|pneumon|tuberculos|rinite|sinusit|respirat/.test(text)) {
     return "Pneumologia & Respiratórias";
   }
-  if (/rastreamento|cancer|vacin|imuniz|pni|prevenc/.test(text)) {
+  if (/rastreamento|cancer|vacin|imuniz|\bpni\b|prevenc/.test(text)) {
     return "Prevenção & Rastreamento";
   }
-  if (/pre-natal|gestant|obstetric|gineco|climat|menopaus|anticoncep|contracep|vulvovag|mama|utero|hpv/.test(text)) {
+  if (/pre-natal|gestant|obstetric|gineco|climat|menopaus|anticoncep|contracep|vulvovag|mama|utero|\bhpv\b/.test(text)) {
     return "Saúde da Mulher & Obstetrícia";
   }
   if (/crianc|puericult|pediatr|lactent|aleitament|crescimento|desenvolvimento infantil/.test(text)) {
     return "Saúde da Criança & Puericultura";
   }
-  if (/hemorroid|urol|prostat|itu|urinari|renal|nefrol|calculo|incontinencia|proctolog/.test(text)) {
+  if (/hemorroid|urol|prostat|\bitu\b|infeccao urinaria|renal|nefrol|calculo|incontinencia|proctolog/.test(text)) {
     return "Urologia & Proctologia";
   }
-  if (/gastro|refluxo|drge|dispeps|ulcera|diarreia|constipac|hepat|cirros|esteatos|intestin/.test(text)) {
+  if (/gastro|refluxo|\bdrge\b|dispeps|ulcera|diarreia|constipac|hepat|cirros|esteatos|intestin/.test(text)) {
     return "Gastroenterologia";
   }
   if (/depress|ansiedad|insonia|cefaleia|enxaquec|epileps|demenc|parkinson|alzheimer|psiquiat|neurol|tabagism|alcool/.test(text)) {
     return "Saúde Mental & Neurologia";
   }
-  if (/dermat|eczema|psorias|acne|micose|escabios|urticaria|pele|ferida/.test(text)) {
+  if (/dermat|eczema|psorias|acne|micose|escabios|urticaria|ferida/.test(text)) {
     return "Dermatologia";
   }
   if (/lombalg|artrose|artrit|gota|fibromialg|ombro|joelho|ortoped|reumat/.test(text)) {
@@ -241,7 +248,7 @@ export function inferMedicalSpecialty(
   if (/otite|vertigem|tontura|faringit|amigdal|conjuntiv|olho|otorrino|oftalm/.test(text)) {
     return "Otorrino & Oftalmologia";
   }
-  if (/dengue|hiv|sifilis|ist|infecc|antibiotic|herpes|celulit|erisipela/.test(text)) {
+  if (/dengue|\bhiv\b|sifilis|\bist\b|infecc|antibiotic|herpes|celulit|erisipela/.test(text)) {
     return "Infectologia";
   }
 

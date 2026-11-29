@@ -198,6 +198,10 @@ export function ClinicalWorkspace({
   const handleSelectArea = (key: FilterPillKey) => {
     setActiveArea(key);
     setSelectedItem(null);
+    setSynthesis(null);
+    if (key === "todos") {
+      setQuery("");
+    }
     setMobileMenuOpen(false);
   };
 
