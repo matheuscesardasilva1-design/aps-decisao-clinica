@@ -14,6 +14,7 @@ import {
   Sparkles,
   Pill,
   FileText,
+  FileSpreadsheet,
 } from "lucide-react";
 import type { SearchResultItem } from "@/types/clinical";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,15 @@ export function ManualPageViewer({ item }: ManualPageViewerProps) {
   const [generatedRx, setGeneratedRx] = React.useState<string>("");
   const [rxError, setRxError] = React.useState<string | null>(null);
 
+  // Extrator de SOAP, Receita e Tabelas copiáveis por página
+  const [extractingPage, setExtractingPage] = React.useState<Record<number, boolean>>({});
+  const [extractedPages, setExtractedPages] = React.useState<
+    Record<
+      number,
+      { soap: string | null; receita: string | null; texto_estruturado: string | null }
+    >
+  >({});
+
   // Carrega TODAS as páginas do tema agrupado
   React.useEffect(() => {
     let active = true;
@@ -61,6 +71,8 @@ export function ManualPageViewer({ item }: ManualPageViewerProps) {
     setSignedUrls({});
     setGeneratedRx("");
     setRxError(null);
+    setExtractedPages({});
+    setExtractingPage({});
 
     async function fetchChapter() {
       if (!item.manual_id) {
@@ -225,6 +237,30 @@ export function ManualPageViewer({ item }: ManualPageViewerProps) {
       setRxError(err instanceof Error ? err.message : "Erro ao gerar prescrição.");
     } finally {
       setGeneratingRx(false);
+    }
+  };
+
+  const handleExtractPage = async (pageNum: number, imagePath: string) => {
+    if (!imagePath || extractingPage[pageNum]) return;
+    setExtractingPage((prev) => ({ ...prev, [pageNum]: true }));
+    try {
+      const res = await fetch("/api/extract-page", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagePath }),
+      });
+      const data = (await res.json()) as {
+        extracted?: {
+          soap: string | null;
+          receita: string | null;
+          texto_estruturado: string | null;
+        };
+      };
+      if (res.ok && data.extracted) {
+        setExtractedPages((prev) => ({ ...prev, [pageNum]: data.extracted! }));
+      }
+    } finally {
+      setExtractingPage((prev) => ({ ...prev, [pageNum]: false }));
     }
   };
 
@@ -417,23 +453,156 @@ export function ManualPageViewer({ item }: ManualPageViewerProps) {
                     </span>
                   </div>
 
-                  {url && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFullscreenZoom(100);
-                        setFullscreenImg({
-                          url,
-                          title: `${p.subtitulo_pagina || item.titulo} (Pág. ${p.numero_pagina})`,
-                        });
-                      }}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#0284C7] dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-700"
-                    >
-                      <Maximize2 className="h-3.5 w-3.5" />
-                      Ampliar
-                    </button>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {p.imagem_webp_path && (
+                      <button
+                        type="button"
+                        disabled={Boolean(extractingPage[p.numero_pagina])}
+                        onClick={() =>
+                          handleExtractPage(p.numero_pagina, p.imagem_webp_path)
+                        }
+                        title="Transcreve SOAP, Receita e Tabelas desta página para selecionar e copiar"
+                        className="inline-flex items-center gap-1 rounded-md bg-teal-600/10 px-2.5 py-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-600/20 disabled:opacity-50 transition-colors"
+                      >
+                        {extractingPage[p.numero_pagina] ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <FileSpreadsheet className="h-3.5 w-3.5" />
+                        )}
+                        {extractedPages[p.numero_pagina]
+                          ? "Atualizar Texto"
+                          : "Copiar SOAP / Texto"}
+                      </button>
+                    )}
+
+                    {url && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFullscreenZoom(100);
+                          setFullscreenImg({
+                            url,
+                            title: `${p.subtitulo_pagina || item.titulo} (Pág. ${p.numero_pagina})`,
+                          });
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#0284C7] dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-700"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" />
+                        Ampliar
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {/* Texto Extraído Copiável (SOAP + Receita + Tabelas) */}
+                {extractedPages[p.numero_pagina] && (
+                  <div className="border-b border-[#E2E8F0] dark:border-[#334155] bg-slate-50/70 dark:bg-[#0B1120]/60 p-4 space-y-3">
+                    {extractedPages[p.numero_pagina].soap && (
+                      <div className="rounded-lg border border-sky-200 dark:border-sky-800/70 bg-white dark:bg-[#1E293B] p-3">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                            Método SOAP (Pronto para Prontuário)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(
+                                `soap-${p.numero_pagina}`,
+                                extractedPages[p.numero_pagina].soap || ""
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700"
+                          >
+                            {copiedKey === `soap-${p.numero_pagina}` ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                Copiado!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copiar SOAP
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <pre className="whitespace-pre-wrap select-text font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                          {extractedPages[p.numero_pagina].soap}
+                        </pre>
+                      </div>
+                    )}
+
+                    {extractedPages[p.numero_pagina].receita && (
+                      <div className="rounded-lg border border-amber-200 dark:border-amber-800/70 bg-white dark:bg-[#1E293B] p-3">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                            Receita Extraída (Verbatim)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(
+                                `ext-rx-${p.numero_pagina}`,
+                                extractedPages[p.numero_pagina].receita || ""
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+                          >
+                            {copiedKey === `ext-rx-${p.numero_pagina}` ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                Copiado!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copiar Receita
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <pre className="whitespace-pre-wrap select-text font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                          {extractedPages[p.numero_pagina].receita}
+                        </pre>
+                      </div>
+                    )}
+
+                    {extractedPages[p.numero_pagina].texto_estruturado && (
+                      <div className="rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-white dark:bg-[#1E293B] p-3">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Tabelas & Orientações da Página
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(
+                                `ext-txt-${p.numero_pagina}`,
+                                extractedPages[p.numero_pagina].texto_estruturado || ""
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] dark:border-[#334155] px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-sky-500"
+                          >
+                            {copiedKey === `ext-txt-${p.numero_pagina}` ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-600" />
+                                Copiado!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copiar Texto
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <pre className="whitespace-pre-wrap select-text font-sans text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                          {extractedPages[p.numero_pagina].texto_estruturado}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="bg-slate-100/80 dark:bg-[#0B1120] p-3 flex justify-center">
                   {url ? (
