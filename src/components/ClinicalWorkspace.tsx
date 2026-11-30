@@ -88,6 +88,13 @@ const NAV_AREAS: {
     accent: "text-indigo-600 dark:text-indigo-400",
   },
   {
+    key: "Guias Rio de Janeiro",
+    label: "Guias Rio de Janeiro",
+    subtitle: "Guias Rápidos SMS-Rio (Pré-Natal, Paliativos, DRC, Saúde Mental, Criança)",
+    icon: BookOpen,
+    accent: "text-cyan-600 dark:text-cyan-400",
+  },
+  {
     key: "TelessaúdeRS",
     label: "TelessaúdeRS",
     subtitle: "Perguntas da Semana oficiais com tabelas e condutas",
@@ -405,7 +412,7 @@ export function ClinicalWorkspace({
               Áreas Clínicas
             </p>
             <div className="space-y-0.5">
-              {NAV_AREAS.slice(1, 5).map((item) => {
+              {NAV_AREAS.slice(1, 6).map((item) => {
                 const Icon = item.icon;
                 const active = activeArea === item.key;
                 return (
@@ -433,7 +440,7 @@ export function ClinicalWorkspace({
               Apoio & Atualizações
             </p>
             <div className="space-y-0.5">
-              {NAV_AREAS.slice(5).map((item) => {
+              {NAV_AREAS.slice(6).map((item) => {
                 const Icon = item.icon;
                 const active = activeArea === item.key;
                 return (

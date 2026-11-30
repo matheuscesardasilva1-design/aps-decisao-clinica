@@ -256,6 +256,11 @@ def main() -> None:
     parser.add_argument("--start-page", type=int, default=1, help="Página inicial (1-indexed)")
     parser.add_argument("--end-page", type=int, default=0, help="Página final (0 = até o fim)")
     parser.add_argument(
+        "--skip-institutional",
+        action="store_true",
+        help="Pula páginas institucionais, ficha catalográfica, sumário, sobre o guia e referências",
+    )
+    parser.add_argument(
         "--delay",
         type=float,
         default=4.0,
@@ -313,10 +318,32 @@ def main() -> None:
             continue
 
         t0 = time.time()
+        page = doc.load_page(page_num - 1)
+
+        if args.skip_institutional:
+            raw_txt = " ".join(page.get_text().split()).lower()
+            is_inst = any(
+                tok in raw_txt
+                for tok in [
+                    "prefeito da cidade do rio de janeiro",
+                    "prefeito marcelo crivella",
+                    "secretário municipal de saúde",
+                    "subsecretaria de atenção primária",
+                    "coordenação técnica",
+                    "ficha catalográfica",
+                    "sobre este guia",
+                    "série f. comunicação e educação em saúde",
+                    "lista de quadros",
+                    "referências bibliográficas",
+                ]
+            ) or (raw_txt.startswith("sumário") or raw_txt.startswith("índice "))
+            if is_inst:
+                print(f"[{page_num}/{total_pages}] Pulando página institucional/sumário.")
+                continue
+
         print(f"\n[{page_num}/{total_pages}] Processando página {page_num}...")
 
         try:
-            page = doc.load_page(page_num - 1)
             webp_bytes = render_page_to_webp(page, dpi=150, quality=82)
             kb = len(webp_bytes) / 1024.0
             webp_path = f"{manual_id}/pagina_{page_num:04d}.webp"

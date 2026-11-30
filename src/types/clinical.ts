@@ -12,6 +12,7 @@ export type FilterPillKey =
   | "Obstetrícia / Pré-Natal"
   | "Saúde da Criança / Puericultura"
   | "PACK Porto Alegre"
+  | "Guias Rio de Janeiro"
   | "TelessaúdeRS"
   | "novidades"
   | "receita";
