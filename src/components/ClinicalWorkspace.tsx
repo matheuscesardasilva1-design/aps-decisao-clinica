@@ -259,6 +259,60 @@ export function ClinicalWorkspace({
     [results]
   );
 
+  // Separa os achados em 3 colunas no mesmo campo de visão (Geral APS, Saúde da Mulher, Pediátrico)
+  const threeAreaColumns = React.useMemo(() => {
+    const geral: SearchResultItem[] = [];
+    const mulher: SearchResultItem[] = [];
+    const pediatria: SearchResultItem[] = [];
+
+    for (const item of results) {
+      const cat = item.categoria || "";
+      const spec = (item.especialidade || "").toLowerCase();
+
+      if (
+        cat === "Obstetrícia / Pré-Natal" ||
+        (item.tipo_fonte === "telessaude" &&
+          /obstetr|ginecol|pré-natal|pre-natal|gesta/i.test(spec))
+      ) {
+        mulher.push(item);
+      } else if (
+        cat === "Saúde da Criança / Puericultura" ||
+        (item.tipo_fonte === "telessaude" && /pediatr|puericult/i.test(spec))
+      ) {
+        pediatria.push(item);
+      } else {
+        geral.push(item);
+      }
+    }
+
+    return [
+      {
+        key: "geral",
+        title: "Geral APS",
+        subtitle: "Adulto APS & TelessaúdeRS",
+        dotClass: "bg-sky-500",
+        headerClass: "text-sky-700 dark:text-sky-300",
+        items: geral,
+      },
+      {
+        key: "mulher",
+        title: "Saúde da Mulher",
+        subtitle: "Obstetrícia, Gineco & Pré-Natal",
+        dotClass: "bg-rose-500",
+        headerClass: "text-rose-700 dark:text-rose-300",
+        items: mulher,
+      },
+      {
+        key: "pediatria",
+        title: "Pediátrico",
+        subtitle: "Saúde da Criança & Puericultura",
+        dotClass: "bg-amber-500",
+        headerClass: "text-amber-700 dark:text-amber-300",
+        items: pediatria,
+      },
+    ];
+  }, [results]);
+
   // Agrupa resultados por Especialidade Médica quando estiver em uma área específica
   const groupedBySpecialty = React.useMemo(() => {
     const map = new Map<string, SearchResultItem[]>();
@@ -497,7 +551,7 @@ export function ClinicalWorkspace({
         </header>
 
         {/* Conteúdo Dinâmico */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-7 sm:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-8">
           {/* MODO LEITURA DE PROTOCOLO / PERGUNTA */}
           {selectedItem ? (
             <div className="animate-fade-in space-y-4">
@@ -690,7 +744,87 @@ export function ClinicalWorkspace({
                   </section>
                 </>
               ) : (
-                /* ÁREA ESPECÍFICA OU BUSCA ATIVA */
+                /* BUSCA EM VISÃO GERAL: 3 COLUNAS LADO A LADO NO MESMO CAMPO DE VISÃO */
+                activeArea === "todos" && query.trim() ? (
+                  <section>
+                    {loading ? (
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        {[1, 2, 3].map((n) => (
+                          <div
+                            key={n}
+                            className="h-48 animate-pulse rounded-2xl bg-[var(--surface-card)] ring-1 ring-black/[0.05] dark:ring-white/[0.06]"
+                          />
+                        ))}
+                      </div>
+                    ) : error ? (
+                      <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-4 text-xs text-rose-700 dark:text-rose-300">
+                        {error}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 items-start">
+                        {threeAreaColumns.map((col) => (
+                          <div
+                            key={col.key}
+                            className="overflow-hidden rounded-2xl bg-[var(--surface-card)] ring-1 ring-black/[0.07] dark:ring-white/[0.08]"
+                          >
+                            <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] px-4 py-3 bg-slate-50/70 dark:bg-white/[0.02]">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className={cn("h-2 w-2 shrink-0 rounded-full", col.dotClass)} />
+                                <div className="min-w-0">
+                                  <h3 className={cn("text-xs font-bold uppercase tracking-wider truncate", col.headerClass)}>
+                                    {col.title}
+                                  </h3>
+                                  <p className="text-[10px] text-slate-400 truncate">
+                                    {col.subtitle}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="rounded-md bg-black/[0.04] dark:bg-white/[0.07] px-2 py-0.5 font-mono text-[11px] font-medium text-slate-500 dark:text-slate-300">
+                                {col.items.length}
+                              </span>
+                            </div>
+
+                            {col.items.length === 0 ? (
+                              <div className="px-4 py-8 text-center text-xs text-slate-400">
+                                Nenhum achado para &ldquo;{query.trim()}&rdquo; nesta área.
+                              </div>
+                            ) : (
+                              <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                                {col.items.map((item) => (
+                                  <button
+                                    key={`${item.tipo_fonte}-${item.id}`}
+                                    type="button"
+                                    onClick={() => setSelectedItem(item)}
+                                    className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
+                                  >
+                                    <div className="min-w-0">
+                                      <span className="block text-[13px] font-medium leading-snug text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-300 line-clamp-2">
+                                        {item.titulo}
+                                      </span>
+                                      <span className="mt-1 block truncate text-[11px] text-slate-400">
+                                        {item.fonte_label}
+                                      </span>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      {item.possui_fluxograma && (
+                                        <GitBranch className="h-3.5 w-3.5 text-indigo-500" />
+                                      )}
+                                      {item.possui_receita_modelo && (
+                                        <ClipboardList className="h-3.5 w-3.5 text-amber-500" />
+                                      )}
+                                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-teal-600" />
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                ) : (
+                /* ÁREA ESPECÍFICA SELECIONADA NO MENU LATERAL */
                 <section>
                   {loading ? (
                     <div className="space-y-2.5">
@@ -784,6 +918,7 @@ export function ClinicalWorkspace({
                     </div>
                   )}
                 </section>
+              )
               )}
             </div>
           )}
