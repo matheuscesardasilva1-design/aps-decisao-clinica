@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
       ? (body.filter as FilterPillKey)
       : "todos";
     const includeArchived = Boolean(body.includeArchived);
-    const requestedLimit = Math.min(Math.max(Number(body.limit) || 25, 1), 50);
+    const requestedLimit = Math.min(Math.max(Number(body.limit) || 40, 1), 400);
 
     let queryEmbedding: string | null = null;
     let semanticActive = false;
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
       query_embedding: queryEmbedding,
       filtro_categoria: filter,
       incluir_arquivados: includeArchived,
-      match_count: 50,
+      match_count: queryText ? 100 : 400,
     });
 
     if (error) {

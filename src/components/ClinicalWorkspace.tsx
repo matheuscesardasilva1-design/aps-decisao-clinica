@@ -113,6 +113,7 @@ export function ClinicalWorkspace({
 
   const [loading, setLoading] = React.useState(initialResults.length === 0);
   const [error, setError] = React.useState<string | null>(null);
+  const [visibleLimit, setVisibleLimit] = React.useState(50);
 
   const [synthesizing, setSynthesizing] = React.useState(false);
   const [synthesis, setSynthesis] = React.useState<ClinicalSynthesis | null>(null);
@@ -150,6 +151,7 @@ export function ClinicalWorkspace({
       setSynthesisError(null);
 
       try {
+        setVisibleLimit(50);
         const res = await fetch("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -157,7 +159,7 @@ export function ClinicalWorkspace({
             query,
             filter: activeArea,
             includeArchived: false,
-            limit: 30,
+            limit: activeArea === "todos" && !query.trim() ? 60 : 400,
           }),
           signal: controller.signal,
         });
@@ -313,10 +315,15 @@ export function ClinicalWorkspace({
     ];
   }, [results]);
 
-  // Agrupa resultados por Especialidade Médica quando estiver em uma área específica
+  // Agrupa resultados por Especialidade Médica quando estiver em uma área específica (respeitando paginação)
+  const visibleAreaResults = React.useMemo(
+    () => results.slice(0, visibleLimit),
+    [results, visibleLimit]
+  );
+
   const groupedBySpecialty = React.useMemo(() => {
     const map = new Map<string, SearchResultItem[]>();
-    for (const item of results) {
+    for (const item of visibleAreaResults) {
       const spec = inferMedicalSpecialty(
         item.titulo,
         item.subtitulo,
@@ -327,7 +334,7 @@ export function ClinicalWorkspace({
       map.set(spec, list);
     }
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
-  }, [results]);
+  }, [visibleAreaResults]);
 
   const currentNav =
     NAV_AREAS.find((a) => a.key === activeArea) || NAV_AREAS[0];
@@ -915,6 +922,30 @@ export function ClinicalWorkspace({
                           </div>
                         </div>
                       ))}
+
+                      {results.length > visibleLimit && (
+                        <div className="flex flex-col items-center gap-2 pt-2">
+                          <span className="text-[11px] text-slate-400">
+                            Exibindo {visibleLimit} de {results.length} itens
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setVisibleLimit((v) => v + 60)}
+                              className="rounded-xl bg-[var(--surface-card)] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 ring-1 ring-black/[0.08] dark:ring-white/[0.1] hover:ring-teal-500/50 transition-all"
+                            >
+                              Carregar mais (+60)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setVisibleLimit(results.length)}
+                              className="rounded-xl px-3 py-2 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                            >
+                              Ver todos ({results.length})
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </section>
