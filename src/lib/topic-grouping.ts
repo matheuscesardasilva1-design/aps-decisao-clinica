@@ -44,10 +44,14 @@ const JUNK_PATTERNS = [
   "acompanhamento da crianca na atencao primaria",
   "sobre o pack",
   "como usar o pack",
+  "instrucoes de uso do pack",
+  "introducao e guia de uso",
+  "atualizacoes clinicas",
   "glossario:",
-  "sintomas",
-  "condicoes cronicas",
+  "glossario de ",
   "recursos de apoio",
+  "rede de apoio e servicos de saude",
+  "rede de apoio e recursos em saude",
 ];
 
 const STOP_WORDS = new Set([
@@ -118,6 +122,15 @@ export function isNonClinicalFrontMatter(
     return true;
   }
 
+  if (
+    cap === "sintomas" ||
+    cap === "condicoes cronicas" ||
+    cap === "pack brasil adulto" ||
+    cap === "atencao primaria a saude"
+  ) {
+    return true;
+  }
+
   return JUNK_PATTERNS.some(
     (p) =>
       cap === p ||
@@ -137,9 +150,12 @@ const GENERIC_MODULE_TITLES = [
   "acompanhamento da crianca na atencao primaria",
   "manejo de problemas comuns na infancia",
   "dermatologia pediatrica na aps",
+  "dermatologia na atencao primaria",
+  "dermatologia",
   "dermatoses na infancia",
   "afeccoes de pele",
   "saude da crianca",
+  "saude mental",
   "puericultura",
 ];
 
@@ -203,6 +219,90 @@ export function getClinicalTopicKey(
   if (clean.includes("asma")) {
     return `${manualId}::asma`;
   }
+  if (clean.includes("febre")) {
+    return `${manualId}::febre`;
+  }
+  if (
+    clean.includes("ulcera de pele") ||
+    clean.includes("ulceras de pele") ||
+    clean.includes("ferida que nao cicatriza") ||
+    clean.includes("feridas que nao cicatrizam") ||
+    clean.includes("feridas cronicas")
+  ) {
+    return `${manualId}::ulceras_feridas_cronicas`;
+  }
+  if (clean.includes("autoagressao") || clean.includes("suicidio")) {
+    return `${manualId}::autoagressao_suicidio`;
+  }
+  if (
+    clean.includes("depressao") ||
+    clean.includes("ansiedade generalizada") ||
+    clean.includes("duracao do tratamento medicamentoso")
+  ) {
+    return `${manualId}::depressao_ansiedade`;
+  }
+  if (clean.includes("esquizofrenia")) {
+    return `${manualId}::esquizofrenia`;
+  }
+  if (
+    /\bpep\b/.test(clean) ||
+    clean.includes("pos exposicao") ||
+    clean.includes("exposicao a fluidos")
+  ) {
+    return `${manualId}::pep_hiv`;
+  }
+  if (/\bprep\b/.test(clean) || clean.includes("pre exposicao")) {
+    return `${manualId}::prep_hiv`;
+  }
+  if (
+    clean.includes("tuberculose") ||
+    /\biltb\b/.test(clean) ||
+    /\btb s\b/.test(clean)
+  ) {
+    return `${manualId}::tuberculose`;
+  }
+  if (
+    (/\bhiv\b/.test(clean) || /\btarv\b/.test(clean) || clean.includes("antirretroviral")) &&
+    !clean.includes("prep") &&
+    !clean.includes("pep")
+  ) {
+    return `${manualId}::hiv_tarv`;
+  }
+  if (clean.includes("contracep") || clean.includes("planejamento reprodutivo")) {
+    return `${manualId}::contracepcao`;
+  }
+  if (
+    clean.startsWith("gestacao ") ||
+    clean.includes("gestante recentemente diagnosticada") ||
+    clean.includes("pre natal de baixo risco")
+  ) {
+    return `${manualId}::gestacao_pre_natal`;
+  }
+  if (
+    clean.includes("cuidado pos natal") ||
+    clean.includes("puerperio e cuidados com a mae")
+  ) {
+    return `${manualId}::pos_natal_puerperio`;
+  }
+  if (
+    clean.includes("prevencao de infeccao") ||
+    clean.includes("prevencao e controle de infeccoes") ||
+    clean.includes("praticas de seguranca e prevencao de infeccoes") ||
+    clean.includes("equipamentos de protecao individual") ||
+    clean.includes("controle de infeccao ambiental") ||
+    clean.includes("como colocar epi")
+  ) {
+    return `${manualId}::prevencao_infeccoes_epi`;
+  }
+  if (clean.includes("coceira com rash")) {
+    return `${manualId}::coceira_com_rash`;
+  }
+  if (clean.includes("sintomas da unha")) {
+    return `${manualId}::sintomas_unha`;
+  }
+  if (clean.includes("crostas ou descamacao")) {
+    return `${manualId}::crostas_descamacao`;
+  }
 
   const significant = clean
     .split(" ")
@@ -243,6 +343,95 @@ export function getCleanTopicDisplayTitle(
   }
   if (clean.includes("asma")) {
     return "Asma na APS";
+  }
+  if (clean.includes("febre")) {
+    return "Febre";
+  }
+  if (
+    clean.includes("ulcera de pele") ||
+    clean.includes("ulceras de pele") ||
+    clean.includes("ferida que nao cicatriza") ||
+    clean.includes("feridas que nao cicatrizam") ||
+    clean.includes("feridas cronicas")
+  ) {
+    return "Úlceras de Pele e Feridas Crônicas";
+  }
+  if (clean.includes("autoagressao") || clean.includes("suicidio")) {
+    return "Autoagressão ou Suicídio";
+  }
+  if (
+    clean.includes("depressao") ||
+    clean.includes("ansiedade generalizada") ||
+    clean.includes("duracao do tratamento medicamentoso")
+  ) {
+    return "Depressão e Ansiedade Generalizada";
+  }
+  if (clean.includes("esquizofrenia")) {
+    return "Esquizofrenia";
+  }
+  if (
+    /\bpep\b/.test(clean) ||
+    clean.includes("pos-exposicao") ||
+    clean.includes("pos exposicao") ||
+    clean.includes("exposicao a fluidos")
+  ) {
+    return "Profilaxia Pós-Exposição (PEP)";
+  }
+  if (
+    /\bprep\b/.test(clean) ||
+    clean.includes("pre-exposicao") ||
+    clean.includes("pre exposicao")
+  ) {
+    return "Profilaxia Pré-Exposição ao HIV (PrEP)";
+  }
+  if (
+    clean.includes("tuberculose") ||
+    /\biltb\b/.test(clean) ||
+    /\btb-s\b/.test(clean)
+  ) {
+    return "Tuberculose (TB e ILTB)";
+  }
+  if (
+    (/\bhiv\b/.test(clean) || /\btarv\b/.test(clean) || clean.includes("antirretroviral")) &&
+    !clean.includes("prep") &&
+    !clean.includes("pep")
+  ) {
+    return "HIV e Terapia Antirretroviral (TARV)";
+  }
+  if (clean.includes("contracep") || clean.includes("planejamento reprodutivo")) {
+    return "Contracepção e Planejamento Reprodutivo";
+  }
+  if (
+    clean.startsWith("gestacao:") ||
+    clean.includes("gestante recentemente diagnosticada") ||
+    clean.includes("pre-natal de baixo risco")
+  ) {
+    return "Gestação e Pré-Natal de Baixo Risco";
+  }
+  if (
+    clean.includes("cuidado pos-natal") ||
+    clean.includes("puerperio e cuidados com a mae")
+  ) {
+    return "Cuidado Pós-Natal (Puerperal) e Bebê";
+  }
+  if (
+    clean.includes("prevencao de infeccao") ||
+    clean.includes("prevencao e controle de infeccoes") ||
+    clean.includes("praticas de seguranca e prevencao de infeccoes") ||
+    clean.includes("equipamentos de protecao individual") ||
+    clean.includes("controle de infeccao ambiental") ||
+    clean.includes("como colocar epi")
+  ) {
+    return "Prevenção de Infecções e Uso de EPI";
+  }
+  if (clean.includes("coceira com rash")) {
+    return "Coceira com Rash (Generalizado e Localizado)";
+  }
+  if (clean.includes("sintomas da unha")) {
+    return "Sintomas da Unha";
+  }
+  if (clean.includes("crostas ou descamacao")) {
+    return "Crostas ou Descamação";
   }
   return effective.trim();
 }
@@ -302,6 +491,14 @@ export function inferMedicalSpecialty(
 }
 
 export function getPackDivision(numeroPagina?: number | null, titulo?: string | null): string {
+  const t = stripAccents(titulo || "");
+  if (t.includes("diabetes")) {
+    return "4. Condições Crônicas — Não Transmissíveis (Asma, DPOC, HAS, DM, Saúde Mental)";
+  }
+  if (t.includes("covid")) {
+    return "2. Sintomas (Abordagem Sindrômica)";
+  }
+
   const p = numeroPagina ?? 0;
   if (p >= 26 && p <= 35) return "1. Urgências e Emergências";
   if (p >= 36 && p <= 107) return "2. Sintomas (Abordagem Sindrômica)";
@@ -311,7 +508,6 @@ export function getPackDivision(numeroPagina?: number | null, titulo?: string | 
   if (p >= 176 && p <= 186) return "6. Cuidados Paliativos & Segurança";
   if (p >= 14 && p <= 25) return "7. Abordagem Clínica & Comunicação";
 
-  const t = stripAccents(titulo || "");
   if (/emergenc|inconsciente|convuls|anafilaxia|queimadur|mordida/.test(t)) {
     return "1. Urgências e Emergências";
   }
