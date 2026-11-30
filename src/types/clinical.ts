@@ -2,6 +2,7 @@ export type ManualCategoria =
   | "Adulto APS"
   | "Obstetrícia / Pré-Natal"
   | "Saúde da Criança / Puericultura"
+  | "PACK Porto Alegre"
   | "REMUME"
   | "Protocolos";
 
@@ -10,6 +11,7 @@ export type FilterPillKey =
   | "Adulto APS"
   | "Obstetrícia / Pré-Natal"
   | "Saúde da Criança / Puericultura"
+  | "PACK Porto Alegre"
   | "TelessaúdeRS"
   | "novidades"
   | "receita";

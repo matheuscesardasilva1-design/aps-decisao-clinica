@@ -32,10 +32,12 @@ import type {
 } from "@/types/clinical";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { ManualPageViewer } from "@/components/ManualPageViewer";
+import {
+  ManualPageViewer,
+} from "@/components/ManualPageViewer";
 import { TelessaudeViewer } from "@/components/TelessaudeViewer";
 import { SynthesisPanel } from "@/components/SynthesisPanel";
-import { inferMedicalSpecialty } from "@/lib/topic-grouping";
+import { getPackDivision, inferMedicalSpecialty } from "@/lib/topic-grouping";
 import { cn } from "@/lib/utils";
 
 interface ClinicalWorkspaceProps {
@@ -77,6 +79,13 @@ const NAV_AREAS: {
     subtitle: "Puericultura, crescimento, vacinação e pediatria na APS",
     icon: Baby,
     accent: "text-amber-600 dark:text-amber-400",
+  },
+  {
+    key: "PACK Porto Alegre",
+    label: "PACK Porto Alegre",
+    subtitle: "Sintomas, Condições Crônicas, Urgências e Saúde da Mulher (PACK)",
+    icon: FileSearch,
+    accent: "text-indigo-600 dark:text-indigo-400",
   },
   {
     key: "TelessaúdeRS",
@@ -273,6 +282,9 @@ export function ClinicalWorkspace({
 
       if (
         cat === "Obstetrícia / Pré-Natal" ||
+        (cat === "PACK Porto Alegre" &&
+          (item.numero_pagina ?? 0) >= 165 &&
+          (item.numero_pagina ?? 0) <= 175) ||
         (item.tipo_fonte === "telessaude" &&
           /obstetr|ginecol|pré-natal|pre-natal|gesta/i.test(spec))
       ) {
@@ -324,17 +336,20 @@ export function ClinicalWorkspace({
   const groupedBySpecialty = React.useMemo(() => {
     const map = new Map<string, SearchResultItem[]>();
     for (const item of visibleAreaResults) {
-      const spec = inferMedicalSpecialty(
-        item.titulo,
-        item.subtitulo,
-        item.especialidade
-      );
+      const spec =
+        activeArea === "PACK Porto Alegre"
+          ? getPackDivision(item.numero_pagina, item.titulo)
+          : inferMedicalSpecialty(
+              item.titulo,
+              item.subtitulo,
+              item.especialidade
+            );
       const list = map.get(spec) || [];
       list.push(item);
       map.set(spec, list);
     }
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
-  }, [visibleAreaResults]);
+  }, [visibleAreaResults, activeArea]);
 
   const currentNav =
     NAV_AREAS.find((a) => a.key === activeArea) || NAV_AREAS[0];
@@ -390,7 +405,7 @@ export function ClinicalWorkspace({
               Áreas Clínicas
             </p>
             <div className="space-y-0.5">
-              {NAV_AREAS.slice(1, 4).map((item) => {
+              {NAV_AREAS.slice(1, 5).map((item) => {
                 const Icon = item.icon;
                 const active = activeArea === item.key;
                 return (
@@ -418,7 +433,7 @@ export function ClinicalWorkspace({
               Apoio & Atualizações
             </p>
             <div className="space-y-0.5">
-              {NAV_AREAS.slice(4).map((item) => {
+              {NAV_AREAS.slice(5).map((item) => {
                 const Icon = item.icon;
                 const active = activeArea === item.key;
                 return (
@@ -620,8 +635,8 @@ export function ClinicalWorkspace({
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Áreas Clínicas
                     </h2>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      {NAV_AREAS.slice(1, 4).map((area) => {
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {NAV_AREAS.slice(1, 5).map((area) => {
                         const Icon = area.icon;
                         return (
                           <button

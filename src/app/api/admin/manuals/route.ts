@@ -6,6 +6,7 @@ const VALID_CATEGORIES: ManualCategoria[] = [
   "Adulto APS",
   "Obstetrícia / Pré-Natal",
   "Saúde da Criança / Puericultura",
+  "PACK Porto Alegre",
   "REMUME",
   "Protocolos",
 ];

@@ -13,6 +13,7 @@ const ALLOWED_FILTERS: FilterPillKey[] = [
   "Adulto APS",
   "Obstetrícia / Pré-Natal",
   "Saúde da Criança / Puericultura",
+  "PACK Porto Alegre",
   "TelessaúdeRS",
   "novidades",
   "receita",

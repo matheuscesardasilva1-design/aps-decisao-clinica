@@ -42,6 +42,12 @@ const JUNK_PATTERNS = [
   "aleitamento materno, puerperio e puericultura",
   "aleitamento materno e puerperio",
   "acompanhamento da crianca na atencao primaria",
+  "sobre o pack",
+  "como usar o pack",
+  "glossario:",
+  "sintomas",
+  "condicoes cronicas",
+  "recursos de apoio",
 ];
 
 const STOP_WORDS = new Set([
@@ -293,6 +299,26 @@ export function inferMedicalSpecialty(
   }
 
   return "Clínica Geral / APS";
+}
+
+export function getPackDivision(numeroPagina?: number | null, titulo?: string | null): string {
+  const p = numeroPagina ?? 0;
+  if (p >= 26 && p <= 35) return "1. Urgências e Emergências";
+  if (p >= 36 && p <= 107) return "2. Sintomas (Abordagem Sindrômica)";
+  if (p >= 108 && p <= 130) return "3. Condições Crônicas — Transmissíveis (HIV, TB, Hepatites, PEP/PrEP)";
+  if (p >= 131 && p <= 164) return "4. Condições Crônicas — Não Transmissíveis (Asma, DPOC, HAS, DM, Saúde Mental)";
+  if (p >= 165 && p <= 175) return "5. Saúde da Mulher (Contracepção, Pré-Natal, Pós-Natal, Menopausa)";
+  if (p >= 176 && p <= 186) return "6. Cuidados Paliativos & Segurança";
+  if (p >= 14 && p <= 25) return "7. Abordagem Clínica & Comunicação";
+
+  const t = stripAccents(titulo || "");
+  if (/emergenc|inconsciente|convuls|anafilaxia|queimadur|mordida/.test(t)) {
+    return "1. Urgências e Emergências";
+  }
+  if (/contracep|gestant|pre-natal|pos-natal|menopausa/.test(t)) {
+    return "5. Saúde da Mulher (Contracepção, Pré-Natal, Pós-Natal, Menopausa)";
+  }
+  return "2. Sintomas (Abordagem Sindrômica)";
 }
 
 import type { SearchResultItem } from "@/types/clinical";

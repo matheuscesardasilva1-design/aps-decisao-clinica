@@ -48,6 +48,7 @@ VALID_CATEGORIES = [
     "Adulto APS",
     "Obstetrícia / Pré-Natal",
     "Saúde da Criança / Puericultura",
+    "PACK Porto Alegre",
     "REMUME",
     "Protocolos",
 ]
