@@ -38,7 +38,7 @@ import {
 } from "@/components/ManualPageViewer";
 import { TelessaudeViewer } from "@/components/TelessaudeViewer";
 import { SynthesisPanel } from "@/components/SynthesisPanel";
-import { getPackDivision, inferMedicalSpecialty } from "@/lib/topic-grouping";
+import { getPackDivision } from "@/lib/topic-grouping";
 import { cn } from "@/lib/utils";
 
 interface ClinicalWorkspaceProps {
@@ -335,7 +335,7 @@ export function ClinicalWorkspace({
     ];
   }, [results]);
 
-  // Agrupa resultados por Especialidade Médica quando estiver em uma área específica (respeitando paginação)
+  // Agrupa resultados por Protocolo/Manual (ou divisões no PACK; especialidade no TelessaúdeRS)
   const visibleAreaResults = React.useMemo(
     () => results.slice(0, visibleLimit),
     [results, visibleLimit]
@@ -344,20 +344,26 @@ export function ClinicalWorkspace({
   const groupedBySpecialty = React.useMemo(() => {
     const map = new Map<string, SearchResultItem[]>();
     for (const item of visibleAreaResults) {
-      const spec =
+      const groupKey =
         activeArea === "PACK Porto Alegre"
           ? getPackDivision(item.numero_pagina, item.titulo)
-          : inferMedicalSpecialty(
-              item.titulo,
-              item.subtitulo,
-              item.especialidade
-            );
-      const list = map.get(spec) || [];
+          : item.tipo_fonte === "manual_pagina"
+          ? item.manual_titulo || item.categoria || "Protocolo Clínico"
+          : item.especialidade || "TelessaúdeRS-UFRGS";
+      const list = map.get(groupKey) || [];
       list.push(item);
-      map.set(spec, list);
+      map.set(groupKey, list);
     }
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
-  }, [visibleAreaResults, activeArea]);
+    const entries = Array.from(map.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0], "pt-BR")
+    );
+    if (!query.trim()) {
+      for (const [, list] of entries) {
+        list.sort((a, b) => (a.numero_pagina ?? 0) - (b.numero_pagina ?? 0));
+      }
+    }
+    return entries;
+  }, [visibleAreaResults, activeArea, query]);
 
   const currentNav =
     NAV_AREAS.find((a) => a.key === activeArea) || NAV_AREAS[0];
