@@ -24,6 +24,7 @@ import {
   LogOut,
   Menu,
   Upload,
+  BookOpen,
 } from "lucide-react";
 import type {
   ClinicalSynthesis,
